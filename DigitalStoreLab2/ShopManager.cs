@@ -11,96 +11,219 @@ namespace DigitalStoreLab2
         public List<Customer> customerList { get; private set; }
         public List<Product> productList { get; }
 
-        public ShopManager()
+        public ShopManager(List<Product> products)
         {
             customerList = new List<Customer>();
-            productList = new List<Product>();
+            productList = products;
         }
 
-        public void RegisterCustomer(string name, string password)
+        public void RegisterCustomer()
         {
-            if(customerList.Any(c => c.Name == name))
+            Console.WriteLine("Register new user");
+
+            Console.Write("Enter username: ");
+            string name = Console.ReadLine();
+
+            Console.Write("Enter password: ");
+            string password = Console.ReadLine();
+
+            if (customerList.Any(c => c.Name == name))
             {
                 Console.WriteLine("Username already exist");
             }
             else
             {
                 customerList.Add(new Customer(name, password));
-                Console.WriteLine($"{name} registered succefully!");
+                Console.ForegroundColor = ConsoleColor.DarkGreen;
+                Console.WriteLine($"{name} registered sucessfully!");
+                Console.ResetColor();
             }
-        } 
+        }  //klart
 
         public Customer Login(string name, string password)
         {
             var found = customerList.FirstOrDefault(c => c.Name == name);
             if (found == null)
             {
-                Console.WriteLine("User does not exist"); //Skriv ut, VIll du registrera ny kund istället? Teleport till de???
-                return null;
+                bool tryAgain = true;
+                while(tryAgain)
+                {
+                    Console.Clear();
+                    Console.WriteLine("User does not exist. Want to register new customer? (y/n)");
+                    string input = Console.ReadLine().ToLower();
+                    if (input == "y")
+                    {
+                        Console.Clear();
+                        RegisterCustomer();
+                        Thread.Sleep(1000);
+                    }
+                    else if (input != "n")
+                    {
+                        Console.WriteLine("Invalid input");
+                        Thread.Sleep(1000);
+                        continue;
+                    }
+                    return null;
+                }
             }
             if (!found.VerifyPassword(password))
             {
                 Console.WriteLine("Wrong password. Try again...");
+                Thread.Sleep(1000);
                 return null;
             }
 
             Console.WriteLine($"Welcome {name}");
             Customer currentCustomer = found;
             return currentCustomer;
-        }
+        } //klart
 
-        public void DisplayProducts() 
+        public List<Product> DisplayProducts(Customer c) 
         {
-            //Sort by category and alphabetical
-            var categoryList = productList
-                .OrderBy(p => p.Name)
-                .GroupBy(p => p.Category)
-                .OrderBy(g => g.Key);
+            //Sort by category
+            var groupedByCategory = productList.GroupBy(p => p.Category);
 
-            foreach (var category in categoryList) 
+            List<Product> orderOfProducts = new List<Product>();
+            int displayIndex = 1;
+
+            foreach (var categoryGroup in groupedByCategory) 
             {
-                Console.WriteLine(category.Key);
+                Console.WriteLine($"--{categoryGroup.Key}--");
 
-                int index = 1;
-                foreach(var product in category)
+                foreach(var product in categoryGroup)
                 {
-                    Console.WriteLine($"{index}. {product.ToString()}");
-                    index++;
+                    Console.WriteLine($"{displayIndex,-3} {product.Name,-25} {ConvertCurrency(product.Price, c.PreferredCurrency)} " +
+                        $"{CurrencySurfix(c.PreferredCurrency),3}");
+                    orderOfProducts.Add(product);
+                    displayIndex++;
                 }
             }
-        }
+            return orderOfProducts;
+        }//Behöver visa currentCurrency för displaya priset
 
-        public void AddToCart(Customer c, int pNumber)
+        public void AddToCart(Customer c, Product product)
         {
-            
-
-            Product selected = productList[pNumber];
-
-            if (selected != null)
+            foreach (var cartItem in c.Cart)
             {
-                c.Cart.Add(selected);
+                if (cartItem.Product == product)
+                {
+                    cartItem.IncreaseQuantity();
+                    Console.WriteLine($"{product} added to cart");
+                    return;
+                }
             }
-            else
-            {
-                Console.WriteLine("Invalid selection");
-            }
+            c.Cart.Add(new CartItem(product));
+            Console.WriteLine($"{product} added to cart");
 
-            
-        }
+        } //klart
 
-        public void RemoveFromcart(Customer c)
+        public bool RemoveFromcart(Customer c, string selectedProduct)
         {
-
-        }
+            for (int i = 0; i < c.Cart.Count; i++)
+            {
+                if (selectedProduct.ToLower() == c.Cart[i].Product.Name.ToLower())
+                {
+                    if (c.Cart[i].Quantity > 1)
+                    {
+                        c.Cart[i].DecreaseQuantity();
+                    }
+                    else
+                    {
+                        c.Cart.Remove(c.Cart[i]);
+                    }
+                    return true;
+                }
+            }
+            return false;
+           
+        } //klart
 
         public void ShowCart(Customer c)
         {
-
+            foreach (var cartItem in c.Cart)
+            {
+                Console.WriteLine(cartItem);
+            }
+            Console.WriteLine(new string('-', 50));
+            Console.WriteLine($"Products: {c.Cart.Count}");
+            Console.WriteLine($"Total: {GetTotal(c)}{CurrencySurfix(c.PreferredCurrency)}");
         }
 
-        public void Checkout(Customer c)
+        public void CheckoutBill(Customer c)
         {
+            Console.WriteLine($"Customer: {c.Name}");
+            Console.WriteLine(DateOnly.FromDateTime);
+            Console.WriteLine(new string('-', 50));
 
+            foreach (var cartItem in c.Cart)
+            {
+                Console.WriteLine(cartItem);
+            }
+            
+            Console.WriteLine($"\nProducts: {c.Cart.Count}");
+            Console.WriteLine(new string('-', 50));
+            Console.WriteLine("DISCOUNT");
+            Console.WriteLine($"{c.Type(),-25} {c.Discount() * 100 + "%",-10} {"-" + GetDiscountedAmount(c),10}");
+            Console.WriteLine($"{c}");
+            Console.WriteLine(new string('-', 50));
+            
+            Console.WriteLine($"TOTAL: {GetTotal(c) * c.Discount()}");
+        }
+
+
+        public double GetTotal(Customer c)
+        {
+            double total = 0;
+            for(int i = 0; i < c.Cart.Count; i++)
+            {
+               total += c.Cart[i].GetTotalPrice();
+            }
+            double convertedTotal = ConvertCurrency(total, c.PreferredCurrency);
+
+            return Math.Round(convertedTotal, 2);
+        }
+
+        public double GetDiscountedAmount(Customer c)
+        {
+            double sum = GetTotal(c) * c.Discount();
+            double discountedSum = GetTotal(c) - sum;
+            return Math.Round(discountedSum, 2);
+        }
+
+        public double ConvertCurrency(double AmountSek, Currency targetCurrency)
+        {
+            if (targetCurrency == Currency.EUR)
+            {
+                return Math.Round(AmountSek * 0.088, 2);
+            }
+            else if (targetCurrency == Currency.USD)
+            {
+                return Math.Round(AmountSek * 0.095,2);
+            }
+            else
+            {
+                return AmountSek;
+            }
+        }
+
+        public string CurrencySurfix(Currency c)
+        {
+            if(c == Currency.USD)
+            {
+                return "$";
+            }
+            else if(c == Currency.EUR)
+            {
+                return "£";
+            }
+            else if(c == Currency.SEK)
+            {
+                return "kr";
+            }
+            else
+            {
+                return "";
+            }
         }
     }
 }

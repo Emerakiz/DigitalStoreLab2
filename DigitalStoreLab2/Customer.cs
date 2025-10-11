@@ -6,19 +6,25 @@ using System.Threading.Tasks;
 
 namespace DigitalStoreLab2
 {
+    public enum Currency
+    {
+        SEK, EUR, USD
+    }
     public class Customer
     {
         public string Name { get; private set; }
         private string Password { get; set; }
 
-        private List<Product> _cart;
-        public List<Product> Cart { get { return _cart; } }
+        public Currency PreferredCurrency { get; private set; } = Currency.SEK;
+
+        private List<CartItem> _cart;
+        public List<CartItem> Cart { get { return _cart; } }
 
         public Customer(string name, string password)
         {
             Name = name;
             Password = password;
-            _cart = new List<Product>();
+            _cart = new List<CartItem>();
         }
 
         public bool VerifyPassword(string password)
@@ -34,11 +40,22 @@ namespace DigitalStoreLab2
                 
         }
 
-
+        public virtual string Type()
+        {
+            return "Regular member";
+        }
+        public virtual double Discount()
+        {
+            return 1;
+        }
         public override string ToString()
         {
-            //Gör snygg (metod för display o spara som skit för return)
-            return $"{Name} {Password} | {Cart}";
+            return $"Username: {Name}\nPassword: {Password} \nCurrent cart amount: {Cart.Count}";
+        }
+
+        public void SetCurrency(Currency newCurrency)
+        {
+            PreferredCurrency = newCurrency;
         }
     }
 }

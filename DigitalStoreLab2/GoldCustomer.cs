@@ -12,6 +12,18 @@ namespace DigitalStoreLab2
         {
         }
 
-        //Rabatt på hela köp
+        public override double Discount()
+        {
+            return 0.85; //15%
+        }
+
+        public override string Type()
+        {
+            return "Gold member";
+        }
+        public override string ToString()
+        {
+            return $"Gold Customer: {base.ToString}\n";
+        }
     }
 }
