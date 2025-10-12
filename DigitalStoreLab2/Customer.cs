@@ -40,6 +40,10 @@ namespace DigitalStoreLab2
                 
         }
 
+        public string GetPassword()
+        {
+            return Password;
+        }
         public virtual string Type()
         {
             return "Regular member";
@@ -50,7 +54,7 @@ namespace DigitalStoreLab2
         }
         public override string ToString()
         {
-            return $"Username: {Name}\nPassword: {Password} \nCurrent cart amount: {Cart.Count}";
+            return $"Username: {Name} | Password: {Password} | Current cart amount: {Cart.Count}";
         }
 
         public void SetCurrency(Currency newCurrency)

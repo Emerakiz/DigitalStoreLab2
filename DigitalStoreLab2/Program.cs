@@ -8,6 +8,11 @@ namespace DigitalStoreLab2
         private static Customer currentCustomer = null;
         static void Main(string[] args) 
         {
+            //Textfile to save customers
+            string filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\customers.txt");
+
+            List<Customer> loadedCustomers = CustomerFileHandler.LoadCustomers(filePath);
+
             //Products
             var productList = new List<Product>
             {
@@ -31,7 +36,7 @@ namespace DigitalStoreLab2
                 new Product ("Chocolate bar", 19.50, Category.Sweets),
             };
 
-            ShopManager shopManager = new ShopManager(productList);
+            ShopManager shopManager = new ShopManager(productList, loadedCustomers);
 
 
             //Start loop
@@ -51,6 +56,7 @@ namespace DigitalStoreLab2
                         //Register new customer
                         Console.Clear();
                         shopManager.RegisterCustomer();
+                        CustomerFileHandler.SaveCustomers(shopManager.customerList, filePath);
 
                         Console.WriteLine("Press any key to return back to menu...");
                         Console.ReadKey();
@@ -111,10 +117,11 @@ namespace DigitalStoreLab2
 
                                 Console.Write("Enter product number: ");
                                 int pNumber;
-                                while (!int.TryParse(Console.ReadLine(), out pNumber))
+                                if (!int.TryParse(Console.ReadLine(), out pNumber))
                                 {
                                     Console.WriteLine("Invalid input");
-                                    break;
+                                    Thread.Sleep(1000);
+                                    continue;
                                 }
 
                                 if (pNumber == 0)
@@ -139,21 +146,23 @@ namespace DigitalStoreLab2
 
                         case "2":
                             // See cart
-                            Console.Clear();
-                            shopManager.ShowCart(currentCustomer);
-
-                            Console.WriteLine(new string('-', 50));
-                            Console.WriteLine("[0] Return to menu");
-                            Console.WriteLine("[1] Remove item");
-
+                           
                             bool seeCart = true;
                             while (seeCart)
                             {
+                                Console.Clear();
+                                shopManager.ShowCart(currentCustomer);
+
+                                Console.WriteLine(new string('-', 50));
+                                Console.WriteLine("[0] Return to menu");
+                                Console.WriteLine("[1] Remove item");
+
                                 int input;
-                                while (!int.TryParse(Console.ReadLine(), out input))
+                                if (!int.TryParse(Console.ReadLine(), out input))
                                 {
                                     Console.WriteLine("Invalid input");
-                                    break;
+                                    Thread.Sleep(1000); 
+                                    continue;
                                 }
 
                                 if (input == 0)
@@ -163,52 +172,66 @@ namespace DigitalStoreLab2
                                 else if (input == 1)
                                 {
                                     //Remove product from cart
-                                    Console.WriteLine(new string('-', 50));
-                                    Console.Write("Enter what product to remove: ");
-
                                     bool isRemove = true;
                                     while (isRemove)
                                     {
-                                        string selectedProduct = Console.ReadLine(); //Test skriva i små bokstäver
+                                        Console.Clear();
+                                        shopManager.ShowCart(currentCustomer);
+
+                                        Console.WriteLine(new string('-', 50));
+                                        Console.WriteLine("[0] Return to menu");
+                                        Console.Write("Enter what product to remove: ");
+
+                                        string selectedProduct = Console.ReadLine();
+
+                                        if(selectedProduct == "0")
+                                        {
+                                            isRemove = false;
+                                            seeCart = false;
+                                            break;
+                                        }
 
                                         bool removed = shopManager.RemoveFromcart(currentCustomer, selectedProduct);
                                         if (removed)
                                         {
                                             Console.WriteLine("Product removed");
                                             Thread.Sleep(1000);
-                                            break;
+                                            isRemove = false;
                                         }
                                         else
                                         {
                                             Console.WriteLine("No product found");
+                                            Thread.Sleep(1000);
+                                            continue;
                                         }
                                     }
                                 }
                                 else
                                 {
                                     Console.WriteLine("Invalid input");
-                                    continue;
+                                    Thread.Sleep(1000);
                                 }
                             }
-
                             break;
 
                         case "3":
                             //Checkout
-                            shopManager.ShowCart(currentCustomer);
-
-                            Console.WriteLine(new string('-', 50));
-                            Console.WriteLine("[0] Return to menu");
-                            Console.WriteLine("[1] Buy products");
-
                             bool bill = true;
                             while (bill)
                             {
+                                Console.Clear();
+                                shopManager.ShowCart(currentCustomer);
+
+                                Console.WriteLine(new string('-', 50));
+                                Console.WriteLine("[0] Return to menu");
+                                Console.WriteLine("[1] Buy products");
+
                                 int buyInput;
-                                while (!int.TryParse(Console.ReadLine(), out buyInput))
+                                if (!int.TryParse(Console.ReadLine(), out buyInput))
                                 {
                                     Console.WriteLine("Invalid input");
-                                    break;
+                                    Thread.Sleep(1000);
+                                    continue;
                                 }
 
                                 if (buyInput == 0)
@@ -233,21 +256,22 @@ namespace DigitalStoreLab2
 
                         case "4":
                             //User profile and settings
-                            Console.Clear();
-                            Console.WriteLine("--Customer Profile--");
-                            Console.WriteLine(currentCustomer);
-                            Console.WriteLine(new string('-',50));
-                            Console.WriteLine("[0] Return to menu");
-                            Console.WriteLine("[1] Change currency");
-
                             bool changeCurrency = true;
                             while(changeCurrency)
                             {
+                                Console.Clear();
+                                Console.WriteLine("--Customer Profile--");
+                                Console.WriteLine(currentCustomer);
+                                Console.WriteLine(new string('-', 50));
+                                Console.WriteLine("[0] Return to menu");
+                                Console.WriteLine("[1] Change currency");
+
                                 int input;
-                                while(!int.TryParse(Console.ReadLine(), out input)) 
+                                if(!int.TryParse(Console.ReadLine(), out input)) 
                                 {
                                     Console.WriteLine("Invalid input");
-                                    break;
+                                    Thread.Sleep(1000);
+                                    continue;
                                 }
 
                                 if(input == 0)
@@ -256,20 +280,22 @@ namespace DigitalStoreLab2
                                 }
                                 else if(input == 1)
                                 {
-                                    Console.Clear();
-                                    Console.WriteLine("Choose preferred currency:");
-                                    Console.WriteLine("[1] SEK");
-                                    Console.WriteLine("[2] EUR");
-                                    Console.WriteLine("[3] USD");
-
+                                   
                                     bool currencyMenu = true;
                                     while(currencyMenu)
                                     {
+                                        Console.Clear();
+                                        Console.WriteLine("Choose preferred currency:");
+                                        Console.WriteLine("[1] SEK");
+                                        Console.WriteLine("[2] EUR");
+                                        Console.WriteLine("[3] USD");
+
                                         int inputCurrency;
-                                        while(!int.TryParse(Console.ReadLine(), out inputCurrency))
+                                        if(!int.TryParse(Console.ReadLine(), out inputCurrency))
                                         {
                                             Console.WriteLine("Invalid input");
-                                            break;
+                                            Thread.Sleep(1000);
+                                            continue;
                                         }
 
                                         if (inputCurrency == 1)
@@ -305,6 +331,7 @@ namespace DigitalStoreLab2
                             break;
                         case "5":
                             //Log out
+                            CustomerFileHandler.SaveCustomers(shopManager.customerList, filePath);
                             currentCustomer = null;
                             break;
                         default:

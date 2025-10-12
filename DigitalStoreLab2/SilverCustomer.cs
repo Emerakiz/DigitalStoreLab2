@@ -22,7 +22,7 @@ namespace DigitalStoreLab2
         }
         public override string ToString()
         {
-            return $"Silver Customer: {base.ToString}\n";
+            return $"Silver Customer\n{base.ToString()}";
         }
     }
 }

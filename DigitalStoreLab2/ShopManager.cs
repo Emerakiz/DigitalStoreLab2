@@ -11,9 +11,9 @@ namespace DigitalStoreLab2
         public List<Customer> customerList { get; private set; }
         public List<Product> productList { get; }
 
-        public ShopManager(List<Product> products)
+        public ShopManager(List<Product> products, List<Customer> customers)
         {
-            customerList = new List<Customer>();
+            customerList = customers;
             productList = products;
         }
 
@@ -38,7 +38,7 @@ namespace DigitalStoreLab2
                 Console.WriteLine($"{name} registered sucessfully!");
                 Console.ResetColor();
             }
-        }  //klart
+        } 
 
         public Customer Login(string name, string password)
         {
@@ -56,6 +56,7 @@ namespace DigitalStoreLab2
                         Console.Clear();
                         RegisterCustomer();
                         Thread.Sleep(1000);
+                        return null;
                     }
                     else if (input != "n")
                     {
@@ -63,7 +64,10 @@ namespace DigitalStoreLab2
                         Thread.Sleep(1000);
                         continue;
                     }
-                    return null;
+                    else
+                    {
+                        return null;
+                    }
                 }
             }
             if (!found.VerifyPassword(password))
@@ -72,11 +76,12 @@ namespace DigitalStoreLab2
                 Thread.Sleep(1000);
                 return null;
             }
-
+            Console.ForegroundColor= ConsoleColor.DarkGreen;
             Console.WriteLine($"Welcome {name}");
+            Console.ResetColor();
             Customer currentCustomer = found;
             return currentCustomer;
-        } //klart
+        } 
 
         public List<Product> DisplayProducts(Customer c) 
         {
@@ -92,14 +97,13 @@ namespace DigitalStoreLab2
 
                 foreach(var product in categoryGroup)
                 {
-                    Console.WriteLine($"{displayIndex,-3} {product.Name,-25} {ConvertCurrency(product.Price, c.PreferredCurrency)} " +
-                        $"{CurrencySurfix(c.PreferredCurrency),3}");
+                    Console.WriteLine($"{displayIndex}. {"",-1}{product.Name,-25} {ConvertCurrency(product.Price, c.PreferredCurrency)}{CurrencySurfix(c.PreferredCurrency),3}");
                     orderOfProducts.Add(product);
                     displayIndex++;
                 }
             }
             return orderOfProducts;
-        }//Behöver visa currentCurrency för displaya priset
+        }
 
         public void AddToCart(Customer c, Product product)
         {
@@ -114,8 +118,7 @@ namespace DigitalStoreLab2
             }
             c.Cart.Add(new CartItem(product));
             Console.WriteLine($"{product} added to cart");
-
-        } //klart
+        } 
 
         public bool RemoveFromcart(Customer c, string selectedProduct)
         {
@@ -135,14 +138,13 @@ namespace DigitalStoreLab2
                 }
             }
             return false;
-           
-        } //klart
+        } 
 
         public void ShowCart(Customer c)
         {
             foreach (var cartItem in c.Cart)
             {
-                Console.WriteLine(cartItem);
+                Console.WriteLine(cartItem.ToString(c.PreferredCurrency) + CurrencySurfix(c.PreferredCurrency));
             }
             Console.WriteLine(new string('-', 50));
             Console.WriteLine($"Products: {c.Cart.Count}");
@@ -151,25 +153,25 @@ namespace DigitalStoreLab2
 
         public void CheckoutBill(Customer c)
         {
-            Console.WriteLine($"Customer: {c.Name}");
-            Console.WriteLine(DateOnly.FromDateTime);
             Console.WriteLine(new string('-', 50));
 
             foreach (var cartItem in c.Cart)
             {
-                Console.WriteLine(cartItem);
+                Console.WriteLine(cartItem.ToString(c.PreferredCurrency) + CurrencySurfix(c.PreferredCurrency));
             }
-            
+
+            double discountProcentage = Math.Round((1 - c.Discount()) * 100, 0);
+
             Console.WriteLine($"\nProducts: {c.Cart.Count}");
             Console.WriteLine(new string('-', 50));
             Console.WriteLine("DISCOUNT");
-            Console.WriteLine($"{c.Type(),-25} {c.Discount() * 100 + "%",-10} {"-" + GetDiscountedAmount(c),10}");
-            Console.WriteLine($"{c}");
+            Console.WriteLine($"{c.Type(),-25} {discountProcentage + "%",-10} {"-" + GetDiscountedAmount(c),10}");
             Console.WriteLine(new string('-', 50));
-            
-            Console.WriteLine($"TOTAL: {GetTotal(c) * c.Discount()}");
-        }
 
+            double grandTotal = GetTotal(c) * c.Discount();
+
+            Console.WriteLine($"TOTAL: {Math.Round(grandTotal, 2)}");
+        }
 
         public double GetTotal(Customer c)
         {
@@ -190,7 +192,7 @@ namespace DigitalStoreLab2
             return Math.Round(discountedSum, 2);
         }
 
-        public double ConvertCurrency(double AmountSek, Currency targetCurrency)
+        public static double ConvertCurrency(double AmountSek, Currency targetCurrency)
         {
             if (targetCurrency == Currency.EUR)
             {
@@ -222,7 +224,7 @@ namespace DigitalStoreLab2
             }
             else
             {
-                return "";
+                return "kr";
             }
         }
     }

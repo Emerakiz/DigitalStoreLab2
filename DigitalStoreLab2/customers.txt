@@ -1,0 +1,3 @@
+GoldCustomer;Knatte;123;EUR
+SilverCustomer;Fnatte;321;SEK
+BronzeCustomer;Tjatte;213;SEK
