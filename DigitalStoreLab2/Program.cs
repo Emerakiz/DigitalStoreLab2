@@ -6,12 +6,16 @@ namespace DigitalStoreLab2
     internal class Program
     {
         private static Customer currentCustomer = null;
-        static void Main(string[] args) 
+        private static MongoCRUD loadedCustomers;
+
+        static async Task Main(string[] args) 
         {
             //Textfile to save customers
-            string filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\customers.txt");
+            //string filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\customers.txt");
 
-            List<Customer> loadedCustomers = CustomerFileHandler.LoadCustomers(filePath);
+            //List<Customer> loadedCustomers = CustomerFileHandler.LoadCustomers(filePath);
+
+            var db = new MongoCRUD("DigitalShop");
 
             //Products
             var productList = new List<Product>
@@ -36,8 +40,14 @@ namespace DigitalStoreLab2
                 new Product ("Chocolate bar", 19.50, Category.Sweets),
             };
 
-            ShopManager shopManager = new ShopManager(productList, loadedCustomers);
+            ShopManager shopManager = new ShopManager(productList, db);
 
+            db.DeleteAllProducts("Products").Wait();
+
+            foreach (var product in productList)
+            {
+                await db.AddProduct("Products", product);
+            }
 
             //Start loop
             bool isRunning = true;
@@ -55,8 +65,7 @@ namespace DigitalStoreLab2
                     case "1":
                         //Register new customer
                         Console.Clear();
-                        shopManager.RegisterCustomer();
-                        CustomerFileHandler.SaveCustomers(shopManager.customerList, filePath);
+                        await shopManager.RegisterCustomer();
 
                         Console.WriteLine("Press any key to return back to menu...");
                         Console.ReadKey();
@@ -67,18 +76,8 @@ namespace DigitalStoreLab2
                         while (currentCustomer == null) 
                         {
                             Console.Clear();
-                            Console.WriteLine("Login");
-                            Console.WriteLine("(Write exit to return to start menu)");
 
-                            Console.Write("Enter username: ");
-                            name = Console.ReadLine();
-                            if (IsExit(name)) break;
-
-                            Console.Write("Enter password: ");
-                            password = Console.ReadLine();
-                            if (IsExit(password)) break;
-
-                            currentCustomer = shopManager.Login(name, password);
+                            currentCustomer = await shopManager.Login();
                         }
                         Thread.Sleep(1000);
                         break;
@@ -106,14 +105,14 @@ namespace DigitalStoreLab2
                     {
                         case "1":
                             //Buy products menu
-                            var displayedProducts = shopManager.DisplayProducts(currentCustomer);
+                            var displayedProducts = await shopManager.DisplayProducts(currentCustomer);
 
                             bool buyMenu = true;
                             while (buyMenu)
                             {
                                 Console.Clear();
                                 Console.WriteLine("0. Go back to menu.");
-                                shopManager.DisplayProducts(currentCustomer);
+                                await shopManager.DisplayProducts(currentCustomer);
 
                                 Console.Write("Enter product number: ");
                                 int pNumber;
@@ -132,7 +131,7 @@ namespace DigitalStoreLab2
                                 {
                                     //Add product to cart
                                     Product selected = displayedProducts[pNumber - 1];
-                                    shopManager.AddToCart(currentCustomer, selected);
+                                    await shopManager.AddToCart(currentCustomer, selected);
                                     Thread.Sleep(1000);
                                 }
                                 else
@@ -191,7 +190,7 @@ namespace DigitalStoreLab2
                                             break;
                                         }
 
-                                        bool removed = shopManager.RemoveFromcart(currentCustomer, selectedProduct);
+                                        bool removed = await shopManager.RemoveFromcart(currentCustomer, selectedProduct);
                                         if (removed)
                                         {
                                             Console.WriteLine("Product removed");
@@ -331,7 +330,6 @@ namespace DigitalStoreLab2
                             break;
                         case "5":
                             //Log out
-                            CustomerFileHandler.SaveCustomers(shopManager.customerList, filePath);
                             currentCustomer = null;
                             break;
                         default:

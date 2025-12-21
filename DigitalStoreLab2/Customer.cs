@@ -1,4 +1,6 @@
-﻿using System;
+﻿using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -12,19 +14,21 @@ namespace DigitalStoreLab2
     }
     public class Customer
     {
+        [BsonId]
+        [BsonRepresentation(BsonType.ObjectId)]
+        public string Id { get; set; }
         public string Name { get; private set; }
-        private string Password { get; set; }
+        public string Password { get; set; }
 
         public Currency PreferredCurrency { get; private set; } = Currency.SEK;
 
-        private List<CartItem> _cart;
-        public List<CartItem> Cart { get { return _cart; } }
+        public List<CartItem> Cart { get; set; }
 
         public Customer(string name, string password)
         {
             Name = name;
             Password = password;
-            _cart = new List<CartItem>();
+            Cart = new List<CartItem>();
         }
 
         public bool VerifyPassword(string password)
