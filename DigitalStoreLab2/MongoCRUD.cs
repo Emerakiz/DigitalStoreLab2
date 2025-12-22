@@ -32,21 +32,21 @@ namespace DigitalStoreLab2
         // Create
         public async Task AddProduct(string table, Product product)
         {
-            var collection = db.GetCollection<Product>("Products");
+            var collection = db.GetCollection<Product>(table);
             await collection.InsertOneAsync(product);
         }
 
         // Read
         public async Task<List<Product>> GetAllProducts(string table)
         {
-            var collection = db.GetCollection<Product>("Products");
+            var collection = db.GetCollection<Product>(table);
             return await collection.AsQueryable().ToListAsync();
         }
 
         // Update
         public async Task<Product> UpdateProduct(string table, string id, Product updatedProduct)
         {
-            var collection = db.GetCollection<Product>("Products");
+            var collection = db.GetCollection<Product>(table);
 
             updatedProduct.Id = id;
             var result = await collection.ReplaceOneAsync(x => x.Id == id, updatedProduct);
@@ -82,21 +82,21 @@ namespace DigitalStoreLab2
         // Create
         public async Task AddCustomer(string table, Customer customer)
         {
-            var collection = db.GetCollection<Customer>("Customers");
+            var collection = db.GetCollection<Customer>(table);
             await collection.InsertOneAsync(customer);
         }
 
         // Read
         public async Task<List<Customer>> GetAllCustomers(string table)
         {
-            var collection = db.GetCollection<Customer>("Customers");
+            var collection = db.GetCollection<Customer>(table);
             return await collection.AsQueryable().ToListAsync();
         }
 
         // Update
         public async Task<Customer> UpdateCustomer(string table, string id, Customer updatedCustomer)
         {
-            var collection = db.GetCollection<Customer>("Customers");
+            var collection = db.GetCollection<Customer>(table);
             updatedCustomer.Id = id;
             var result = await collection.ReplaceOneAsync(x => x.Id == id, updatedCustomer);
             if (result.MatchedCount == 0)

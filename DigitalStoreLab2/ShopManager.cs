@@ -150,9 +150,13 @@ namespace DigitalStoreLab2
         // Remove from cart
         public async Task<bool> RemoveFromcart(Customer c, string selectedProduct)
         {
+            if (c.Cart == null || c.Cart.Count == 0)
+                return false;
+
+            selectedProduct = selectedProduct.Trim().ToLower();
             for (int i = 0; i < c.Cart.Count; i++)
             {
-                if (selectedProduct.ToLower() == c.Cart[i + 1].Product.Name.ToLower())
+                if (selectedProduct.ToLower() == c.Cart[i].Product.Name.ToLower())
                 {
                     if (c.Cart[i].Quantity > 1)
                     {

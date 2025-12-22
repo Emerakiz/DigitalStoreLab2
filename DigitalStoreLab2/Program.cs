@@ -17,7 +17,7 @@ namespace DigitalStoreLab2
 
             var db = new MongoCRUD("DigitalShop");
 
-            //Products
+            ///Products 
             var productList = new List<Product>
             {
                 new Product ("Bread", 19.99, Category.Bakery),
@@ -40,14 +40,16 @@ namespace DigitalStoreLab2
                 new Product ("Chocolate bar", 19.50, Category.Sweets),
             };
 
+            // !!!! if database is empty, run this to add products !!!!
+
+            //db.DeleteAllProducts("Products").Wait();
+
+            //foreach (var product in productList)
+            //{
+            //    await db.AddProduct("Products", product);
+            //}
+
             ShopManager shopManager = new ShopManager(productList, db);
-
-            db.DeleteAllProducts("Products").Wait();
-
-            foreach (var product in productList)
-            {
-                await db.AddProduct("Products", product);
-            }
 
             //Start loop
             bool isRunning = true;
@@ -242,6 +244,7 @@ namespace DigitalStoreLab2
                                     Console.Clear();
                                     shopManager.CheckoutBill(currentCustomer);
                                     currentCustomer.Cart.Clear();
+                                    await db.UpdateCustomer("Customers", currentCustomer.Id, currentCustomer);
                                     Console.WriteLine("Press any key to return to menu...");
                                     Console.ReadKey();
                                     break;
@@ -332,6 +335,100 @@ namespace DigitalStoreLab2
                             //Log out
                             currentCustomer = null;
                             break;
+                        case "6":
+                             //Admin panel
+                             bool adminMenu = true;
+                            while (adminMenu)
+                            {
+                                Console.Clear();
+                                DisplayAdminMenu();
+
+                                int input;
+                                if (!int.TryParse(Console.ReadLine(), out input))
+                                {
+                                    Console.WriteLine("Invalid input");
+                                    Thread.Sleep(1000);
+                                    continue;
+                                }
+                                if(input == 0)
+                                {
+                                    break;
+                                }
+                                else
+                                {
+                                    switch (input)
+                                    {
+                                        case 1:
+                                            //View all products
+                                            Console.Clear();
+                                            var allProducts = await db.GetAllProducts("Products");
+
+                                            Console.WriteLine("-- All products --");
+
+                                            foreach (var product in allProducts)
+                                            {
+                                                Console.WriteLine($"{product.Name} | Price: {product.Price} SEK | Category: {product.Category} | ID: {product.Id}");
+                                            }
+                                            Console.WriteLine("Press any key to return...");
+                                            Console.ReadKey();
+                                            break;
+
+                                        case 2:
+                                            //Add product
+                                            Console.Clear();
+                                            Console.WriteLine("-- Add new product --");
+                                            Console.Write("Enter product name: ");
+                                            string productName = Console.ReadLine();
+                                            Console.Write("Enter product price (SEK): ");
+                                            double productPrice;
+
+                                            if (!double.TryParse(Console.ReadLine(), out productPrice))
+                                            {
+                                                Console.WriteLine("Invalid price input");
+                                                Thread.Sleep(1000);
+                                                break;
+                                            }
+
+                                            Console.WriteLine("Select product category:");
+                                            foreach (var category in Enum.GetValues(typeof(Category)))
+                                            {
+                                                Console.WriteLine($"[{(int)category}] {category}");
+                                            }
+
+                                            int categoryInput;
+                                            if (!int.TryParse(Console.ReadLine(), out categoryInput) || !Enum.IsDefined(typeof(Category), categoryInput))
+                                            {
+                                                Console.WriteLine("Invalid category input");
+                                                Thread.Sleep(1000);
+                                                break;
+                                            }
+
+                                            Category productCategory = (Category)categoryInput;
+                                            Product newProduct = new Product(productName, productPrice, productCategory);
+                                            await db.AddProduct("Products", newProduct);
+                                            Console.WriteLine("Product added");
+                                            Thread.Sleep(1000);
+                                            break;
+
+                                        case 3:
+                                            //Remove product
+                                            Console.Clear();
+                                            Console.WriteLine("-- Remove product --");
+                                            Console.Write("Enter product ID to remove: ");
+                                            string productId = Console.ReadLine();
+                                            string result = await db.DeleteProduct("Products", productId);
+                                            Console.WriteLine(result);
+                                            Thread.Sleep(1000);
+                                            break;
+
+                                        default:
+                                            Console.WriteLine("Invalid selection");
+                                            Thread.Sleep(1000);
+                                            break;
+                                    }
+                                }
+                            }
+                            break;
                         default:
                             Console.WriteLine("Invalid selection");
                             Thread.Sleep(1000);
@@ -358,6 +455,16 @@ namespace DigitalStoreLab2
             Console.WriteLine("[3] Checkout");
             Console.WriteLine("[4] User profile");
             Console.WriteLine("[5] Log out");
+            Console.WriteLine("[6] Admin panel");
+        }
+
+        public static void DisplayAdminMenu()
+        {
+            Console.WriteLine("-- Admin panel --");
+            Console.WriteLine("[0] Exit admin panel");
+            Console.WriteLine("[1] View all products");
+            Console.WriteLine("[2] Add product");
+            Console.WriteLine("[3] Remove product");
         }
 
         public static bool IsExit(string input)
